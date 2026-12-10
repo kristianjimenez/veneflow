@@ -1,0 +1,10 @@
+media/
+PLAN_MAESTRO.md
+*.mp4
+*.wav
+*.mp3
+*.avi
+*.mov
+.vercel/
+node_modules/
+.DS_Store

@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title id="page-title">Catálogo Online | Tasa BCV Automática y Pago Móvil</title>
+  <meta name="description" content="Catálogo digital con precios en dólares y bolívares actualizados al BCV, carrito y reporte automático de Pago Móvil por WhatsApp." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Catálogo Online | Precios BCV + Pago Móvil Automático" />
+  <meta property="og:description" content="Vista previa interactiva: precios en USD y Bs al BCV en tiempo real, copia de Pago Móvil en 1 clic y panel de pedidos." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="bg-gray-50 text-gray-900 min-h-screen flex flex-col">
+
+  <!-- BANNER DISCRETO DE DEMO PERSONALIZADA -->
+  <div id="demo-banner" class="hidden bg-brand text-white text-center text-[11px] sm:text-xs py-1.5 px-3 font-medium">
+    Vista previa personalizada para <strong id="demo-banner-name"></strong> • Sistema creado por <strong>Kristian (VeneFlow)</strong>
+  </div>
+
+  <!-- HEADER DE LA TIENDA -->
+  <header class="bg-white border-b border-gray-200 sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Marca del comercio -->
+      <div class="flex items-center gap-3">
+        <div id="store-logo-box" class="w-10 h-10 rounded-xl bg-brand text-white flex items-center justify-center font-bold text-lg">
+          TZ
+        </div>
+        <div>
+          <h1 id="store-name-header" class="font-bold text-base sm:text-lg text-gray-900 leading-tight">TechZone Caracas</h1>
+          <p class="text-xs text-gray-500 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
+            <span id="store-subtitle">Catálogo en línea • Envíos y delivery</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Tasa BCV + Botón discreto de Admin -->
+      <div class="flex items-center gap-2.5">
+        <div class="bg-gray-100 border border-gray-200 rounded-xl px-3 py-1.5 flex items-center gap-2">
+          <span class="text-[11px] font-medium text-gray-500">BCV:</span>
+          <span class="text-xs sm:text-sm font-bold text-gray-900"><span id="bcv-rate-display">64.50</span> Bs/$</span>
+        </div>
+
+        <button id="btn-toggle-admin" onclick="toggleAdminView()" class="text-xs font-semibold px-3 py-2 rounded-xl border border-gray-300 bg-white hover:bg-gray-100 text-gray-700 transition flex items-center gap-1.5">
+          <i class="fa-solid fa-sliders"></i>
+          <span id="btn-toggle-label">Panel Admin</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- VISTA 1: TIENDA PARA EL CLIENTE                           -->
+  <!-- ========================================================= -->
+  <main id="view-store" class="max-w-6xl mx-auto px-4 py-6 flex-1 w-full">
+    
+    <!-- Buscador y Categorías -->
+    <div class="flex flex-col sm:flex-row gap-3 justify-between items-stretch sm:items-center mb-6">
+      <div class="relative w-full sm:w-80">
+        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+        <input id="search-input" oninput="renderProducts()" type="text" placeholder="Buscar producto..." class="w-full bg-white border border-gray-300 focus:border-gray-900 rounded-xl pl-10 pr-4 py-2.5 text-sm text-gray-900 outline-none transition" />
+      </div>
+
+      <div id="category-filters" class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+        <!-- Generado dinámicamente por JS -->
+      </div>
+    </div>
+
+    <!-- Grid de Productos -->
+    <div id="products-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+      <!-- Generado por JS -->
+    </div>
+
+    <!-- Estado vacío si no hay resultados -->
+    <div id="empty-products" class="hidden text-center py-16">
+      <i class="fa-solid fa-box-open text-4xl text-gray-300 mb-3"></i>
+      <p class="text-sm font-medium text-gray-500">No encontramos productos con esa búsqueda.</p>
+    </div>
+  </main>
+
+  <!-- BARRA FLOTANTE DEL CARRITO -->
+  <div id="cart-bar" class="fixed bottom-4 inset-x-4 max-w-md mx-auto z-40 hidden">
+    <button onclick="openCheckoutModal()" class="w-full bg-brand text-white font-bold px-5 py-3.5 rounded-2xl shadow-xl flex items-center justify-between transition">
+      <div class="flex items-center gap-3">
+        <span id="cart-count-badge" class="bg-emerald-500 text-white text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center">0</span>
+        <span class="text-sm">Ver pedido</span>
+      </div>
+      <div class="text-right">
+        <div id="cart-total-usd" class="text-sm font-bold">$0.00</div>
+        <div id="cart-total-bs" class="text-[11px] text-gray-300">0.00 Bs.</div>
+      </div>
+    </button>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL DE CHECKOUT (CARRITO + PAGO)                        -->
+  <!-- ========================================================= -->
+  <div id="checkout-modal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl my-auto max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-gray-200 pb-3.5 mb-4">
+        <div>
+          <h2 class="text-lg font-bold text-gray-900">Tu Pedido</h2>
+          <p class="text-xs text-gray-500">Verifica los productos y reporta tu pago</p>
+        </div>
+        <button onclick="closeCheckoutModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Lista de productos en el carrito -->
+      <div id="checkout-items" class="space-y-2.5 max-h-48 overflow-y-auto mb-4 pr-1"></div>
+
+      <!-- Total a pagar -->
+      <div class="bg-gray-50 border border-gray-200 rounded-xl p-3.5 mb-4 flex items-center justify-between">
+        <div>
+          <span class="text-xs text-gray-500 block">Total en Bolívares (BCV)</span>
+          <span id="modal-total-bs" class="text-lg font-extrabold text-gray-900">0.00 Bs.</span>
+        </div>
+        <div class="text-right">
+          <span class="text-xs text-gray-500 block">Total USD</span>
+          <span id="modal-total-usd" class="text-base font-bold text-gray-900">$0.00</span>
+        </div>
+      </div>
+
+      <!-- Selector de Método de Pago -->
+      <div class="mb-4">
+        <label class="text-xs font-bold text-gray-700 block mb-2">Método de Pago</label>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="selectPaymentMethod('pagomovil')" id="pm-tab-pagomovil" class="pm-tab border-2 border-gray-900 bg-gray-900 text-white rounded-xl py-2 px-2 text-xs font-bold transition">
+            Pago Móvil
+          </button>
+          <button type="button" onclick="selectPaymentMethod('binance')" id="pm-tab-binance" class="pm-tab border border-gray-300 bg-white text-gray-700 rounded-xl py-2 px-2 text-xs font-semibold transition">
+            Binance Pay
+          </button>
+          <button type="button" onclick="selectPaymentMethod('efectivo')" id="pm-tab-efectivo" class="pm-tab border border-gray-300 bg-white text-gray-700 rounded-xl py-2 px-2 text-xs font-semibold transition">
+            Efectivo ($)
+          </button>
+        </div>
+      </div>
+
+      <!-- Caja con datos de pago según el método -->
+      <div id="payment-details-box" class="bg-gray-50 border border-gray-200 rounded-xl p-3.5 mb-4 text-xs">
+        <!-- Rellenado por JS -->
+      </div>
+
+      <!-- Formulario del cliente -->
+      <div class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs text-gray-700 font-semibold block mb-1">Nombre completo *</label>
+            <input id="cust-name" type="text" placeholder="Ej. Luis Martínez" class="w-full bg-white border border-gray-300 rounded-xl px-3 py-2 text-sm outline-none focus:border-gray-900" />
+          </div>
+          <div>
+            <label class="text-xs text-gray-700 font-semibold block mb-1">WhatsApp *</label>
+            <input id="cust-phone" type="text" placeholder="Ej. 0414-1234567" class="w-full bg-white border border-gray-300 rounded-xl px-3 py-2 text-sm outline-none focus:border-gray-900" />
+          </div>
+        </div>
+
+        <div id="payment-proof-fields" class="space-y-3">
+          <div>
+            <label class="text-xs text-gray-700 font-semibold block mb-1">Número de Referencia *</label>
+            <input id="cust-ref" type="text" placeholder="Últimos 6 dígitos del comprobante" class="w-full bg-white border border-gray-300 rounded-xl px-3 py-2 text-sm font-mono outline-none focus:border-gray-900" />
+          </div>
+
+          <!-- Subida real de capture -->
+          <div>
+            <label class="text-xs text-gray-700 font-semibold block mb-1">Adjuntar capture del pago (opcional)</label>
+            <label class="flex items-center justify-center gap-2 border border-dashed border-gray-300 hover:border-gray-900 bg-gray-50 rounded-xl p-3 cursor-pointer transition">
+              <i class="fa-solid fa-image text-gray-500"></i>
+              <span id="upload-label-text" class="text-xs font-medium text-gray-600">Seleccionar imagen desde tu teléfono o PC</span>
+              <input id="cust-receipt" type="file" accept="image/*" class="hidden" onchange="handleReceiptUpload(event)" />
+            </label>
+            <div id="receipt-preview-box" class="hidden mt-2 relative">
+              <img id="receipt-preview-img" src="" alt="Comprobante" class="max-h-36 rounded-xl border border-gray-200 mx-auto object-contain" />
+              <div id="ocr-status" class="hidden text-[11px] text-center mt-1.5 font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg py-1 px-2"></div>
+              <button type="button" onclick="clearReceipt()" class="mt-1.5 text-[11px] text-red-600 font-semibold block mx-auto hover:underline">Quitar imagen</button>
+            </div>
+          </div>
+        </div>
+
+        <button onclick="submitOrder()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl text-sm shadow-sm transition flex items-center justify-center gap-2">
+          <i class="fa-brands fa-whatsapp text-lg"></i> Confirmar y Enviar Pedido
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- VISTA 2: PANEL ADMINISTRATIVO DEL DUEÑO                   -->
+  <!-- ========================================================= -->
+  <section id="view-admin" class="max-w-6xl mx-auto px-4 py-6 flex-1 w-full hidden">
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+      <div>
+        <h2 class="text-xl font-bold text-gray-900 flex items-center gap-2">
+          Panel de Administración
+          <span id="db-mode-badge" class="text-[11px] font-semibold bg-gray-100 text-gray-600 border border-gray-200 px-2 py-0.5 rounded-md">Modo Local</span>
+        </h2>
+        <p class="text-xs text-gray-500">Gestiona pedidos, tasa BCV, productos y datos de cobro</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="fetchRealBCV(true)" class="bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 text-xs font-semibold px-3 py-2 rounded-xl transition">
+          <i class="fa-solid fa-rotate mr-1"></i> Sincronizar BCV
+        </button>
+        <button onclick="resetDemoData()" class="bg-white hover:bg-red-50 text-red-600 border border-red-200 text-xs font-semibold px-3 py-2 rounded-xl transition">
+          Restaurar datos
+        </button>
+      </div>
+    </div>
+
+    <!-- Métricas rápidas -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+      <div class="bg-white border border-gray-200 p-4 rounded-2xl">
+        <span class="text-xs text-gray-500 block mb-1">Ventas Registradas</span>
+        <div id="metric-sales-usd" class="text-2xl font-extrabold text-gray-900">$0.00</div>
+        <span id="metric-sales-bs" class="text-xs text-emerald-600 font-semibold">0.00 Bs.</span>
+      </div>
+      <div class="bg-white border border-gray-200 p-4 rounded-2xl">
+        <span class="text-xs text-gray-500 block mb-1">Pedidos Totales</span>
+        <div id="metric-orders-count" class="text-2xl font-extrabold text-gray-900">0</div>
+        <span id="metric-orders-pending" class="text-xs text-amber-600 font-semibold">0 por verificar</span>
+      </div>
+      <div class="bg-white border border-gray-200 p-4 rounded-2xl">
+        <span class="text-xs text-gray-500 block mb-1">Productos Activos</span>
+        <div id="metric-products-count" class="text-2xl font-extrabold text-gray-900">0</div>
+        <span class="text-xs text-gray-500">Precios en USD + BCV</span>
+      </div>
+    </div>
+
+    <!-- Pestañas del Panel Admin -->
+    <div class="flex items-center gap-2 border-b border-gray-200 mb-6 overflow-x-auto">
+      <button onclick="switchAdminTab('orders')" id="tab-btn-orders" class="px-4 py-2.5 text-xs font-bold border-b-2 border-gray-900 text-gray-900 whitespace-nowrap">
+        Pedidos (<span id="tab-orders-badge">0</span>)
+      </button>
+      <button onclick="switchAdminTab('products')" id="tab-btn-products" class="px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-gray-500 hover:text-gray-900 whitespace-nowrap">
+        Inventario y Productos
+      </button>
+      <button onclick="switchAdminTab('settings')" id="tab-btn-settings" class="px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-gray-500 hover:text-gray-900 whitespace-nowrap">
+        Configuración de Tienda
+      </button>
+      <button onclick="switchAdminTab('demos')" id="tab-btn-demos" class="px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-emerald-700 hover:text-emerald-900 whitespace-nowrap">
+        <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Crear Demos para Clientes
+      </button>
+    </div>
+
+    <!-- TAB 1: PEDIDOS -->
+    <div id="admin-tab-orders" class="space-y-3">
+      <!-- Renderizado por JS -->
+    </div>
+
+    <!-- TAB 2: PRODUCTOS -->
+    <div id="admin-tab-products" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- Formulario agregar producto -->
+      <div class="bg-white border border-gray-200 rounded-2xl p-5 h-fit">
+        <h3 class="font-bold text-sm text-gray-900 mb-3">Agregar Nuevo Producto</h3>
+        <div class="space-y-3">
+          <div>
+            <label class="text-xs text-gray-600 font-semibold block mb-1">Nombre</label>
+            <input id="new-prod-name" type="text" placeholder="Ej. Audífonos JBL" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs outline-none focus:border-gray-900" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-xs text-gray-600 font-semibold block mb-1">Precio USD ($)</label>
+              <input id="new-prod-price" type="number" step="0.5" placeholder="25" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs outline-none focus:border-gray-900" />
+            </div>
+            <div>
+              <label class="text-xs text-gray-600 font-semibold block mb-1">Stock</label>
+              <input id="new-prod-stock" type="number" value="10" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs outline-none focus:border-gray-900" />
+            </div>
+          </div>
+          <div>
+            <label class="text-xs text-gray-600 font-semibold block mb-1">Categoría</label>
+            <input id="new-prod-cat" type="text" placeholder="Ej. Audio, Calzado, Repuestos..." class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs outline-none focus:border-gray-900" />
+          </div>
+          <div>
+            <label class="text-xs text-gray-600 font-semibold block mb-1">URL de imagen (opcional)</label>
+            <input id="new-prod-img" type="url" placeholder="https://..." class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs outline-none focus:border-gray-900" />
+          </div>
+          <button onclick="addNewProduct()" class="w-full bg-gray-900 hover:bg-gray-800 text-white font-bold py-2.5 rounded-xl text-xs transition">
+            Guardar Producto
+          </button>
+        </div>
+      </div>
+
+      <!-- Lista de productos existentes -->
+      <div class="lg:col-span-2 bg-white border border-gray-200 rounded-2xl p-5">
+        <h3 class="font-bold text-sm text-gray-900 mb-3">Productos en Catálogo</h3>
+        <div id="admin-products-list" class="divide-y divide-gray-100">
+          <!-- Renderizado por JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: CONFIGURACIÓN DE LA TIENDA -->
+    <div id="admin-tab-settings" class="hidden max-w-2xl bg-white border border-gray-200 rounded-2xl p-6">
+      <h3 class="font-bold text-base text-gray-900 mb-4">Datos del Comercio y Métodos de Cobro</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+        <div>
+          <label class="text-xs text-gray-600 font-semibold block mb-1">Nombre de la Tienda</label>
+          <input id="cfg-store-name" type="text" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm outline-none focus:border-gray-900" />
+        </div>
+        <div>
+          <label class="text-xs text-gray-600 font-semibold block mb-1">WhatsApp para Pedidos (con 58)</label>
+          <input id="cfg-whatsapp" type="text" placeholder="584121234567" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm outline-none focus:border-gray-900" />
+        </div>
+        <div>
+          <label class="text-xs text-gray-600 font-semibold block mb-1">Tasa BCV Manual (Bs/$)</label>
+          <input id="cfg-bcv" type="number" step="0.01" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm outline-none focus:border-gray-900" />
+        </div>
+        <div>
+          <label class="text-xs text-gray-600 font-semibold block mb-1">Banco Pago Móvil</label>
+          <input id="cfg-pm-bank" type="text" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm outline-none focus:border-gray-900" />
+        </div>
+        <div>
+          <label class="text-xs text-gray-600 font-semibold block mb-1">Teléfono Pago Móvil</label>
+          <input id="cfg-pm-phone" type="text" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm outline-none focus:border-gray-900" />
+        </div>
+        <div>
+          <label class="text-xs text-gray-600 font-semibold block mb-1">Cédula / RIF</label>
+          <input id="cfg-pm-id" type="text" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm outline-none focus:border-gray-900" />
+        </div>
+        <div>
+          <label class="text-xs text-gray-600 font-semibold block mb-1">Correo / ID Binance Pay</label>
+          <input id="cfg-binance" type="text" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm outline-none focus:border-gray-900" />
+        </div>
+        <div>
+          <label class="text-xs text-gray-600 font-semibold block mb-1">PIN de Acceso al Panel Admin</label>
+          <input id="cfg-pin" type="text" placeholder="1234" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm font-mono outline-none focus:border-gray-900" />
+        </div>
+      </div>
+      <button onclick="saveSettings()" class="bg-gray-900 hover:bg-gray-800 text-white font-bold px-6 py-2.5 rounded-xl text-xs transition">
+        Guardar Cambios
+      </button>
+    </div>
+
+    <!-- TAB 4: GENERADOR DE DEMOS PARA PROSPECTOS -->
+    <div id="admin-tab-demos" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="bg-white border border-gray-200 rounded-2xl p-6">
+        <h3 class="font-bold text-base text-gray-900 mb-1">Generador de Demo Instantánea</h3>
+        <p class="text-xs text-gray-500 mb-4">Crea un enlace personalizado con el nombre, color y nicho de cualquier tienda de Caracas en 5 segundos.</p>
+
+        <div class="space-y-3">
+          <div>
+            <label class="text-xs text-gray-600 font-semibold block mb-1">Nombre de la Tienda Prospecto</label>
+            <input id="demo-gen-name" type="text" placeholder="Ej. Kicks Propatria" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm outline-none focus:border-gray-900" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs text-gray-600 font-semibold block mb-1">Color de su marca</label>
+              <input id="demo-gen-color" type="color" value="#dc2626" class="w-full h-10 border border-gray-300 rounded-xl px-1 py-1 cursor-pointer" />
+            </div>
+            <div>
+              <label class="text-xs text-gray-600 font-semibold block mb-1">Tipo de Productos</label>
+              <select id="demo-gen-niche" class="w-full h-10 border border-gray-300 rounded-xl px-3 text-sm outline-none focus:border-gray-900">
+                <option value="zapatos">Zapatos / Calzado</option>
+                <option value="ropa">Ropa / Carteras / Moda</option>
+                <option value="joyeria">Accesorios / Joyería</option>
+                <option value="maquillaje">Maquillaje / Skincare</option>
+                <option value="perfumes">Perfumes / Cosmética</option>
+                <option value="tecnologia">Celulares / Tecnología</option>
+                <option value="repuestos">Repuestos / Ferretería</option>
+                <option value="cafe">Café / Comida</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="text-xs text-gray-600 font-semibold block mb-1">WhatsApp de esa tienda (opcional, con 58)</label>
+            <input id="demo-gen-wa" type="text" placeholder="584121234567" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm outline-none focus:border-gray-900" />
+          </div>
+          <button onclick="buildCustomDemoLink()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs transition">
+            Generar Link Personalizado
+          </button>
+
+          <div id="demo-gen-output" class="hidden bg-gray-50 border border-gray-200 rounded-xl p-3 space-y-2">
+            <input id="demo-gen-url" type="text" readonly class="w-full bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs font-mono text-gray-700" />
+            <div class="flex gap-2">
+              <button onclick="copyGeneratedDemoUrl()" class="flex-1 bg-gray-900 text-white text-xs font-bold py-2 rounded-lg">Copiar Link</button>
+              <a id="demo-gen-open" href="#" target="_blank" class="flex-1 text-center bg-white border border-gray-300 text-gray-800 text-xs font-bold py-2 rounded-lg">Abrir Demo</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white border border-gray-200 rounded-2xl p-6">
+        <h3 class="font-bold text-base text-gray-900 mb-1">Tus 5 Tiendas Listas en Caracas</h3>
+        <p class="text-xs text-gray-500 mb-4">Demos ya armadas con su color y productos. Copia el link y mándaselo hoy.</p>
+        <div id="preset-demos-list" class="space-y-2.5">
+          <!-- Renderizado por JS -->
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-gray-200 bg-white py-5 text-center text-xs text-gray-500 mt-12">
+    <span id="footer-store-name" class="font-semibold text-gray-700">TechZone Caracas</span> • Impulsado por <span class="font-bold text-gray-900">VeneFlow</span>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="demos.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
